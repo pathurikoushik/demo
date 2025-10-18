@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package matchingengine;
+
+// Order types
+enum OrderType {
+    LIMIT = 0;
+    MARKET = 1;
+}
+
+// Order sides
+enum OrderSide {
+    BUY = 0;
+    SELL = 1;
+}
+
+// Order message
+message Order {
+    string id = 1;
+    OrderType type = 2;
+    OrderSide side = 3;
+    double price = 4;
+    int32 quantity = 5;
+    int64 timestamp = 6; // Unix timestamp
+}
+
+// Response message for order submission
+message OrderResponse {
+    string order_id = 1;
+    bool success = 2;
+    string message = 3; // Additional information
+}
+
+// Request message for submitting an order
+message SubmitOrderRequest {
+    Order order = 1;
+}
+
+// Response message for fetching the order book
+message OrderBookResponse {
+    repeated Order orders = 1; // List of orders in the order book
+    double best_bid = 2; // Best bid price
+    double best_ask = 3; // Best ask price
+}

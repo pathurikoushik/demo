@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crypto-matching-engine"
+version = "0.1.0"
+description = "Reg NMS-inspired crypto matching engine"
+authors = [{name="Cursor Agent"}]
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi==0.114.2",
+  "uvicorn[standard]==0.30.6",
+  "pydantic==2.9.2",
+  "pytest==8.3.3",
+  "pytest-asyncio==0.23.8",
+]

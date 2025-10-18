@@ -1,28 +1,14 @@
 #include "engine/order.h"
+#include <utility>
 
-Order::Order(int id, const std::string& type, const std::string& side, double price, int quantity)
-    : id(id), type(type), side(side), price(price), quantity(quantity) {}
+using namespace engine;
 
-int Order::getId() const {
-    return id;
-}
-
-std::string Order::getType() const {
-    return type;
-}
-
-std::string Order::getSide() const {
-    return side;
-}
-
-double Order::getPrice() const {
-    return price;
-}
-
-int Order::getQuantity() const {
-    return quantity;
-}
-
-void Order::setQuantity(int newQuantity) {
-    quantity = newQuantity;
-}
+Order::Order(std::string id_, std::string symbol_, OrderType type_, OrderSide side_, double price_, std::int64_t quantity_, std::uint64_t arrivalSeq_)
+    : id(std::move(id_)),
+      symbol(std::move(symbol_)),
+      type(type_),
+      side(side_),
+      price(price_),
+      quantity(quantity_),
+      remaining(quantity_),
+      arrivalSeq(arrivalSeq_) {}

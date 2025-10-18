@@ -1,34 +1,34 @@
-#ifndef ORDER_H
-#define ORDER_H
+#pragma once
 
+#include <cstdint>
 #include <string>
 
-enum class OrderType {
-    LIMIT,
-    MARKET
+namespace engine {
+
+enum class OrderType : uint8_t {
+    LIMIT = 0,
+    MARKET = 1,
+    IOC = 2,
+    FOK = 3
 };
 
-enum class OrderSide {
-    BUY,
-    SELL
+enum class OrderSide : uint8_t {
+    BUY = 0,
+    SELL = 1
 };
 
-class Order {
-public:
-    Order(int id, OrderType type, OrderSide side, double price, int quantity);
-
-    int getId() const;
-    OrderType getType() const;
-    OrderSide getSide() const;
-    double getPrice() const;
-    int getQuantity() const;
-
-private:
-    int id;
+struct Order {
+    std::string id;
+    std::string symbol;
     OrderType type;
     OrderSide side;
-    double price;
-    int quantity;
+    double price;                 // required for LIMIT/IOC/FOK; ignored for MARKET
+    std::int64_t quantity;        // original quantity
+    std::int64_t remaining;       // remaining open quantity
+    std::uint64_t arrivalSeq;     // assigned by engine for FIFO within price level
+
+    Order() = delete;
+    Order(std::string id_, std::string symbol_, OrderType type_, OrderSide side_, double price_, std::int64_t quantity_, std::uint64_t arrivalSeq_);
 };
 
-#endif // ORDER_H
+} // namespace engine

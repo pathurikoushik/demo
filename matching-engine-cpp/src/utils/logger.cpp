@@ -1,46 +1,92 @@
-#include "logger.h"
+#include "utils/logger.h"
 #include <iostream>
-#include <fstream>
-#include <chrono>
-#include <sstream>
-#include <ctime>
-#include <stdexcept>
 
-Logger::Logger(const std::string& filename) : log_file(filename, std::ios::app) {
-    if (!log_file.is_open()) {
-        throw std::runtime_error("Unable to open log file");
-    }
+Logger& Logger::getInstance() {
+    static Logger instance;
+    return instance;
 }
 
-Logger::Logger(const char* filename) : Logger(std::string(filename)) {}
+Logger::Logger() : minLogLevel(LogLevel::INFO) {
+    logFile.open("matching_engine.log", std::ios::app);
+}
 
 Logger::~Logger() {
-    if (log_file.is_open()) {
-        log_file.close();
+    if (logFile.is_open()) {
+        logFile.close();
     }
 }
 
-void Logger::log(const std::string& message) {
-    if (log_file.is_open()) {
-        log_file << current_time() << " - " << message << std::endl;
+void Logger::log(LogLevel level, const std::string& message) {
+    if (level < minLogLevel) return;
+    
+    std::lock_guard<std::mutex> lock(mutex);
+    
+    std::string timestamp = getCurrentTimestamp();
+    std::string levelStr = levelToString(level);
+    
+    std::string logMessage = "[" + timestamp + "] [" + levelStr + "] " + message;
+    
+    // Write to console
+    std::cout << logMessage << std::endl;
+    
+    // Write to file
+    if (logFile.is_open()) {
+        logFile << logMessage << std::endl;
+        logFile.flush();
     }
 }
 
-std::string Logger::current_time() {
-    using namespace std::chrono;
-    auto now = system_clock::now();
-    time_t now_c = system_clock::to_time_t(now);
+void Logger::debug(const std::string& message) {
+    log(LogLevel::DEBUG, message);
+}
 
-    std::tm t{};
-#if defined(_WIN32) || defined(_WIN64)
-    localtime_s(&t, &now_c);
-#else
-    localtime_r(&now_c, &t);
-#endif
+void Logger::info(const std::string& message) {
+    log(LogLevel::INFO, message);
+}
 
-    char buf[64];
-    if (std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &t) == 0) {
-        return std::string();
+void Logger::warning(const std::string& message) {
+    log(LogLevel::WARNING, message);
+}
+
+void Logger::error(const std::string& message) {
+    log(LogLevel::ERROR, message);
+}
+
+void Logger::setLogFile(const std::string& filename) {
+    std::lock_guard<std::mutex> lock(mutex);
+    
+    if (logFile.is_open()) {
+        logFile.close();
     }
-    return std::string(buf);
+    
+    logFile.open(filename, std::ios::app);
+}
+
+void Logger::setLogLevel(LogLevel level) {
+    minLogLevel = level;
+}
+
+std::string Logger::getCurrentTimestamp() {
+    auto now = std::chrono::system_clock::now();
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        now.time_since_epoch()).count();
+    
+    std::time_t time = std::chrono::system_clock::to_time_t(now);
+    std::tm tm = *std::localtime(&time);
+    
+    std::ostringstream oss;
+    oss << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+    oss << "." << std::setfill('0') << std::setw(3) << (ms % 1000);
+    
+    return oss.str();
+}
+
+std::string Logger::levelToString(LogLevel level) {
+    switch (level) {
+        case LogLevel::DEBUG: return "DEBUG";
+        case LogLevel::INFO: return "INFO";
+        case LogLevel::WARNING: return "WARNING";
+        case LogLevel::ERROR: return "ERROR";
+        default: return "UNKNOWN";
+    }
 }
